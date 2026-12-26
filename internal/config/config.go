@@ -35,6 +35,7 @@ type Config struct {
 	PfSenseConfig   string        `json:"pfsense_config,omitempty"`   // Default: "/cf/conf/config.xml"
 	KeaLeasesFile   string        `json:"kea_leases_file,omitempty"`  // Default: "/var/db/kea/dhcp4.leases"
 	DpingerSockGlob string        `json:"dpinger_sock_glob,omitempty"`// Default: "/var/run/dpinger_*.sock"
+	ClientTraffic   bool          `json:"client_traffic,omitempty"`   // Count each client's traffic from pf's state table (default: off)
 	IntervalSec     int           `json:"interval_sec,omitempty"`     // Default: 10 (overridden by controller noop interval)
 	Ports           []PortMapping `json:"ports"`
 }

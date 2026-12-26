@@ -22,12 +22,14 @@ type FreeBSDCollector struct {
 	prevCPUTime [5]uint64
 	prevTime    time.Time
 	prevBytes   map[string][2]uint64 // [rxBytes, txBytes]
+	traffic     *TrafficCounter
 }
 
 func NewFreeBSDCollector(cfg *config.Config) *FreeBSDCollector {
 	return &FreeBSDCollector{
 		Cfg:       cfg,
 		prevBytes: make(map[string][2]uint64),
+		traffic:   NewTrafficCounter(),
 	}
 }
 
@@ -101,6 +103,24 @@ func (c *FreeBSDCollector) Collect() (*Snapshot, error) {
 	}
 	if data, err := os.ReadFile("/var/etc/dhcp6c.conf"); err == nil {
 		snap.DHCPv6PD = ParseDHCPv6PD(data, snap.Ifaces)
+	}
+
+	// 5b. Traffic per client from pf's state table (optional; needs root). A failed read keeps the last totals.
+	if c.Cfg.ClientTraffic {
+		if out, err := runCmd(5*time.Second, "pfctl", "-ss", "-vv"); err == nil {
+			states := ParsePfStates(out)
+			snap.PfStateCount = len(states)
+			macByIP := make(map[string]string, len(snap.ARP)+len(snap.NDP))
+			for _, a := range append(append([]ARPEntry{}, snap.ARP...), snap.NDP...) {
+				if ip := pfHost(a.IP); ip != "" {
+					macByIP[ip] = strings.ToLower(a.MAC)
+				}
+			}
+			c.traffic.Update(states, macByIP)
+		}
+		if c.traffic.started {
+			snap.ClientTraffic = c.traffic.Totals()
+		}
 	}
 
 	// 6. LLDP neighbors via lldpcli (optional; gracefully skipped if lldpd isn't installed)
