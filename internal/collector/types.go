@@ -130,6 +130,9 @@ type Snapshot struct {
 	Nameservers  []string
 	PfInterfaces map[string]PfInterface // keyed by FreeBSD ifname (e.g. "ixl1.2")
 	PfVLANs      map[string]PfVLAN      // keyed by vlanif (e.g. "ixl1.2")
+
+	PfStateCount  int                    // states read from pf, when client_traffic is on
+	ClientTraffic map[string]ClientBytes // totals per lowercase MAC; nil when client_traffic is off or never worked
 }
 
 // ResolveIdentity determines the gateway's reported MAC and management IP.
@@ -231,6 +234,12 @@ func BuildPayload(cfg *config.Config, spec models.ModelSpec, snap *Snapshot) (ma
 		}
 		if h := hostByMAC[strings.ToLower(a.MAC)]; h != "" {
 			entry["hostname"] = h
+		}
+		// Growing totals, seen from the client. The controller derives each client's live speed from them, WiFi clients
+		// included. A client with several addresses gets the same totals in each entry.
+		if snap.ClientTraffic != nil {
+			c := snap.ClientTraffic[strings.ToLower(a.MAC)]
+			entry["rx_bytes"], entry["tx_bytes"] = c.Rx, c.Tx
 		}
 		dst[ps.PortIdx] = append(dst[ps.PortIdx], entry)
 	}

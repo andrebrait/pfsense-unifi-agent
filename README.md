@@ -107,6 +107,7 @@ The configuration file is JSON. Only `inform_url` and `ports` are required.
 | `hostname` | system hostname | Name reported to the controller. |
 | `mac`, `ip` | from `primary_lan_if` | Override the device identity. Changing the MAC after adoption makes it a different device. |
 | `version` | model's default | Firmware version to report. |
+| `client_traffic` | `false` | Count each client's traffic; see [Client traffic](#client-traffic). |
 | `interval_sec` | `10` | Seconds between informs, until the controller sets its own interval. |
 | `state_file` | `/var/db/pfsense-unifi-agent/state.json` | Where the agent keeps its adoption key. |
 | `pfsense_config` | `/cf/conf/config.xml` | Read-only, for interface and VLAN descriptions. |
@@ -131,6 +132,12 @@ VLAN interfaces (`ix1.20`) do not need entries: the agent attributes VLAN traffi
 The controller does not create networks from what a gateway reports. To see per-VLAN statistics and lease counts, create matching networks in UniFi under **Settings → Networks**, with the same VLAN ID and subnet as in pfSense. The agent never applies these settings to pfSense, so turning DHCP or other options on or off there changes nothing on the router.
 
 The same goes for IPv6: to use prefix delegation on a UniFi network, set the delegated prefix size on the WAN under **Settings → Internet** to match what your ISP gives pfSense.
+
+## Client traffic
+
+While a gateway is adopted, UniFi takes the live speed of every client from the gateway, WiFi clients included: without per-client counters they all show 0 bps. Set `"client_traffic": true` to report them.
+
+The agent reads pf's state table (`pfctl -ss -vv`, read-only) at each inform and adds up what each connection carried since the last one. Only traffic that goes through pfSense is counted: two devices on the same network talk to each other directly. Totals start at zero when the agent starts, and the last bytes of a connection that ends between two informs can be missed.
 
 ## Commands
 

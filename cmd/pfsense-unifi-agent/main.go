@@ -132,6 +132,9 @@ func cmdShow(cfgPath string) error {
 
 	fmt.Printf("\nARP entries: %d   NDP(v6) entries: %d   LLDP neighbors: %d   Active DHCP leases: %d   dpinger: %d\n",
 		len(snap.ARP), len(snap.NDP), len(snap.LLDP), len(snap.Leases), len(snap.Dpinger))
+	if cfg.ClientTraffic {
+		fmt.Printf("  client traffic: %d pf states read\n", snap.PfStateCount)
+	}
 	if len(snap.DHCPv6PD) > 0 {
 		fmt.Printf("  DHCPv6-PD: %v\n", snap.DHCPv6PD)
 	}
